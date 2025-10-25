@@ -1,0 +1,4621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ПреподГейм | Угадай преподавателя</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        /* Стили для модального окна победы */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 10000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    animation: fadeIn 0.3s ease;
+}
+
+.modal-content {
+    background-color: white;
+    margin: 5% auto;
+    padding: 0;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: slideIn 0.3s ease;
+    overflow: hidden;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-50px) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: white;
+    padding: 25px 30px;
+    position: relative;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.close-modal {
+    position: absolute;
+    right: 20px;
+    top: 20px;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 2rem;
+    cursor: pointer;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.3s;
+}
+
+.close-modal:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.modal-body {
+    padding: 30px;
+}
+
+.win-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.win-stat {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    border-left: 4px solid var(--primary);
+}
+
+.win-stat-icon {
+    width: 50px;
+    height: 50px;
+    background: var(--primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+
+.win-stat-info {
+    flex: 1;
+}
+
+.win-stat-label {
+    font-size: 0.85rem;
+    color: var(--gray);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.win-stat-value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--dark);
+}
+
+.win-message {
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #e8f5e8, #f1f8e9);
+    border-radius: 12px;
+    font-size: 1.1rem;
+    color: var(--primary);
+    font-weight: 600;
+    border: 2px dashed var(--primary);
+}
+
+.modal-footer {
+    padding: 20px 30px;
+    background: #f8f9fa;
+    text-align: center;
+    border-top: 1px solid #e0e0e0;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.btn-primary:hover {
+    background: var(--secondary);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(44, 85, 48, 0.3);
+}
+
+/* Конфетти поверх модального окна */
+.confetti {
+    z-index: 10001;
+}
+        
+       :root {
+    --primary: #2c5530;
+    --secondary: #4a7c59;
+    --success: #38b000;
+    --warning: #e63946;
+    --light: #f8f9fa;
+    --dark: #212529;
+    --gray: #6c757d;
+    --card-bg: #ffffff;
+    --shadow: 0 4px 12px rgba(0,0,0,0.08);
+    --gradient: linear-gradient(135deg, #2c5530, #4a7c59);
+    --status-bg: #e8f5e8;
+    --demanding-bg: #fff3e0;
+    --institute-bg: #e3f2fd;
+    --behavior-bg: #f3e5f5;
+    --rarity-bg: #fff8e1;
+    --gender-bg: #fce4ec;
+}
+
+body {
+    background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+    color: var(--dark);
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 25px;
+    border-radius: 15px;
+    background: var(--gradient);
+    color: white;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    border: 2px solid #1b4332;
+}
+
+header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+    transform: rotate(30deg);
+}
+
+h1 {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    position: relative;
+    font-family: 'Georgia', serif;
+}
+
+.subtitle {
+    font-size: 1.1rem;
+    opacity: 0.95;
+    max-width: 600px;
+    margin: 0 auto;
+    position: relative;
+    font-style: italic;
+}
+
+.game-stats {
+    display: flex;
+    justify-content: space-between;
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 30px;
+    box-shadow: var(--shadow);
+    border: 1px solid #e0e0e0;
+}
+
+.stat-card {
+    text-align: center;
+    flex: 1;
+    padding: 15px;
+    border-right: 1px solid #f0f0f0;
+}
+
+.stat-card:last-child {
+    border-right: none;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 5px;
+    font-family: 'Courier New', monospace;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+}
+
+.game-section {
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: var(--shadow);
+    border: 1px solid #e8e8e8;
+    transition: transform 0.3s ease;
+}
+
+.game-section:hover {
+    transform: translateY(-2px);
+}
+
+.section-title {
+    font-size: 1.4rem;
+    margin-bottom: 20px;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    border-bottom: 2px solid #e8f5e8;
+    padding-bottom: 10px;
+}
+
+.section-title i {
+    color: var(--primary);
+}
+
+input {
+    width: 100%;
+    padding: 16px 20px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.3s;
+    background: #fafafa;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+input:focus {
+    border-color: var(--primary);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(44, 85, 48, 0.1);
+    outline: none;
+}
+
+button {
+    padding: 14px 28px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex: 1;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+#guess-btn {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(44, 85, 48, 0.3);
+}
+
+#guess-btn:hover {
+    background: var(--secondary);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(44, 85, 48, 0.4);
+}
+
+.suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 10;
+    display: none;
+    border: 1px solid #e0e0e0;
+}
+
+.suggestion {
+    padding: 12px 18px;
+    cursor: pointer;
+    border-bottom: 1px solid #f5f5f5;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+}
+
+.suggestion:hover {
+    background: #f8f9fa;
+    transform: translateX(3px);
+}
+
+.suggestion-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+    background: var(--primary);
+    color: white;
+}
+
+/* Стили для истории попыток */
+.attempt-container {
+    margin-bottom: 20px;
+    padding: 20px;
+    background: var(--card-bg);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    animation: fadeIn 0.5s ease-out;
+    border: 1px solid #e8e8e8;
+    transition: transform 0.3s ease;
+}
+
+.attempt-container:hover {
+    transform: translateY(-1px);
+}
+
+.attempt-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.attempt-avatar {
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    background: var(--gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 3px solid transparent;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.attempt-avatar.correct {
+    border-color: var(--success);
+}
+
+.attempt-avatar.incorrect {
+    border-color: var(--warning);
+}
+
+.attempt-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.attempt-teacher-name {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--dark);
+    font-family: 'Georgia', serif;
+}
+
+.attempt-characteristics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-top: 0;
+}
+
+.attempt-characteristic {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid transparent;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.attempt-characteristic.correct {
+    border-left: 4px solid var(--success);
+    background: rgba(56, 176, 0, 0.08);
+}
+
+.attempt-characteristic.incorrect {
+    border-left: 4px solid var(--warning);
+    background: rgba(230, 57, 70, 0.08);
+}
+
+.attempt-characteristic:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.char-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px;
+    font-size: 1.5rem;
+    position: relative;
+    z-index: 2;
+    background: var(--primary);
+    color: white;
+}
+
+.char-label {
+    font-size: 0.8rem;
+    color: var(--gray);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+}
+
+.char-value {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 5px 0;
+    min-height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--dark);
+}
+
+/* Индивидуальные стили для характеристик */
+.char-status .char-icon { background: #2c5530; }
+.char-demanding .char-icon { background: #e63946; }
+.char-institute .char-icon { background: #1e6091; }
+.char-behavior .char-icon { background: #9d4edd; }
+.char-rarity .char-icon { background: #f48c06; }
+.char-gender .char-icon { background: #e63946; }
+
+.hint-section {
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 30px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border: 1px solid #e8e8e8;
+    background: #f8f9fa;
+}
+
+.hint-icon {
+    width: 45px;
+    height: 45px;
+    background: var(--gradient);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+
+.countdown-section {
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    border: 1px solid #e8e8e8;
+}
+
+.countdown-title {
+    font-size: 1rem;
+    margin-bottom: 10px;
+    color: var(--gray);
+    font-weight: 600;
+}
+
+.countdown-timer {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--primary);
+    font-family: 'Courier New', monospace;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .game-stats {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .stat-card {
+        border-right: none;
+        border-bottom: 1px solid #f0f0f0;
+        padding-bottom: 15px;
+    }
+    
+    .stat-card:last-child {
+        border-bottom: none;
+    }
+    
+    h1 {
+        font-size: 2rem;
+    }
+    
+    .attempt-characteristics {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .attempt-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 10px;
+    }
+    
+    .controls {
+        flex-direction: column;
+    }
+    
+    .section-title {
+        font-size: 1.2rem;
+    }
+}
+
+/* Анимации */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Кастомный скроллбар */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--primary);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--secondary);
+}
+.input-with-button {
+    display: flex;
+    gap: 15px;
+    align-items: flex-start;
+}
+
+.input-container {
+    position: relative;
+    margin-bottom: 0;
+    flex: 1;
+}
+
+#guess-btn {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(44, 85, 48, 0.3);
+    padding: 16px 30px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: all 0.3s;
+    white-space: nowrap;
+    min-width: 120px;
+    height: 56px; /* Высота соответствует полю ввода */
+}
+
+#guess-btn:hover {
+    background: var(--secondary);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(44, 85, 48, 0.4);
+}
+
+/* Адаптивность для мобильных */
+@media (max-width: 768px) {
+    .input-with-button {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    #guess-btn {
+        width: 100%;
+        height: 50px;
+    }
+}
+        
+        /* Эффект победы */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: var(--primary);
+            opacity: 0;
+            animation: confetti-fall 5s linear forwards;
+            z-index: 1000;
+        }
+        
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-chalkboard-teacher"></i> ПреподГейм</h1>
+            <p class="subtitle">Угадай преподавателя по характеристикам. Новый преподаватель каждый день!</p>
+        </header>
+        
+        <div class="game-stats">
+            <div class="stat-card">
+                <div class="stat-value" id="day">157</div>
+                <div class="stat-label">День игры</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="attempts">0</div>
+                <div class="stat-label">Попытки</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="streak">5</div>
+                <div class="stat-label">Серия побед</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="success-rate">87%</div>
+                <div class="stat-label">Успешность</div>
+            </div>
+        </div>
+        
+        <!-- ВЕРТИКАЛЬНОЕ РАСПОЛОЖЕНИЕ ВСЕХ БЛОКОВ -->
+        <div class="game-sections">
+            <!-- БЛОК УГАДЫВАНИЯ -->
+<div class="game-section">
+    <h2 class="section-title"><i class="fas fa-search"></i> Кто сегодняшний преподаватель?</h2>
+    
+    <div class="input-with-button">
+        <div class="input-container">
+            <input type="text" id="teacher-input" placeholder="Начните вводить имя преподавателя...">
+            <div class="suggestions" id="suggestions"></div>
+        </div>
+        
+        <button id="guess-btn">
+            Проверить
+        </button>
+    </div>
+</div>
+            
+            <!-- БЛОК ИСТОРИИ ПОПЫТОК -->
+            <div class="game-section">
+                <h2 class="section-title"><i class="fas fa-history"></i> История попыток</h2>
+                <div class="results-container">
+                    
+                    <div id="results-container"></div>
+                </div>
+            </div>
+            
+
+                
+        </div>
+        
+        <!-- ПОДСКАЗКИ И ТАЙМЕР -->
+        <div class="hint-section">
+            <div class="hint-icon">
+                <i class="fas fa-info"></i>
+            </div>
+            <div class="hint-text" id="hint">
+                Начните вводить имя преподавателя, чтобы увидеть подсказки. Зеленый цвет означает правильную характеристику, розовый - неправильную.
+            </div>
+        </div>
+        
+        <div class="countdown-section">
+            <div class="countdown-title">Следующий преподаватель через:</div>
+            <div class="countdown-timer" id="countdown">23:59:42</div>
+        </div>
+    </div>
+<!-- Модальное окно победы -->
+<div id="win-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-trophy"></i> Поздравляем!</h2>
+            <button class="close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="win-stats">
+                <div class="win-stat">
+                    <div class="win-stat-icon">
+                        <i class="fas fa-user-tie"></i>
+                    </div>
+                    <div class="win-stat-info">
+                        <div class="win-stat-label">Загаданный преподаватель</div>
+                        <div class="win-stat-value" id="win-teacher-name"></div>
+                    </div>
+                </div>
+                
+                <div class="win-stat">
+                    <div class="win-stat-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="win-stat-info">
+                        <div class="win-stat-label">Потрачено попыток</div>
+                        <div class="win-stat-value" id="win-attempts-count"></div>
+                    </div>
+                </div>
+                
+                <div class="win-stat">
+                    <div class="win-stat-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="win-stat-info">
+                        <div class="win-stat-label">Угадали этого преподавателя</div>
+                        <div class="win-stat-value" id="win-guess-count">0 человек</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="win-message">
+                Отличная работа! Возвращайтесь завтра для новой загадки!
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button id="close-win-modal" class="btn-primary">Понятно</button>
+        </div>
+    </div>
+</div>
+    <script>
+        // ОБНОВЛЕННАЯ БАЗА ДАННЫХ С РЕДКОСТЬЮ
+        const teachers = [
+    {
+        name: "Авдонина Л.Г.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Авдюнин В.А.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Аксютина С.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Амахина С.Р.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Андреев А.Н.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Андреева Е.А.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Андреева Е.П.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Андреева Н.Н.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Андрианов И.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Андронович С.А.",
+        status: "Заведующий кафедрой",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Аникина Т.И.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Анисимов Н.В.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Антонова Д.С.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Арашин С.Ю.",
+        status: "Ассистент",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Атаева Н.Ю.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Багулина Т.Н.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Баженова О.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Базанов С.С.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Бакаев В.Н.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Баранов С.Ю.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Баранова Н.В.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Безнин М.А.",
+        status: "Заведующий кафедрой",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Белова Е.Л.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Белова Ю.Н.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Белый А.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Беляев А.В.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Белянина А.Ю.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Берсенева Л.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Блинова Л.Н.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Блинова С.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Богданов Д.А.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Богданова С.Н.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Богомолов А.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Богуцкий А.Л.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Болотова Н.Л.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Борисов А.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Бормосов Н.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Будилова М.П.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Будилова Т.А.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Булавин В.Ф.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Булавина Т.Г.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Бурсина О.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Бутакова М.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Бушманова О.И.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Вадурина Е.Н.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Василенко С.С.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Васильев Н.Н.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Лазарева А.С.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Васильевская Т.С.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Вахрамеева Н.С.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Вельсовский А.Ю.",
+        status: "Заведующий кафедрой",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Верещагина О.В.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Верхорубов В.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Вешторт С.В.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Вирячева Т.К.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Вискова Т.А.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Вихарева Н.Н.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Вишнякова Т.Б.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Водовозов А.М.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Волкова К.В.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Волкова С.С.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Волкодав И.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Володина Л.О.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Вонтова Н.Е.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Воробьёва Я.А.",
+        status: "Педагог дополнительного образования",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Воронина Т.Н.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Воропай Л.М.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Востров А.В.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Вяткина О.С.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Габибов Н.Н.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Ганичева Е.М.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Ганичева С.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Главчук С.А.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Глебова Д.В.",
+        status: "Педагог дополнительного образования",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Глинкина Н.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Гоголева О.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Голиков Н.А.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Головкина С.Х.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Голубев А.К.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Голубев О.Б.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Горбунов В.А.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Горохова Ю.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Гороховская И.В.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Григорьев Н.С.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Громов Е.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Громыко С.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Губа В.С.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Губанова Е.С.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Гудков А.Г.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Гудкова Л.А.",
+        status: "Педагог дополнительного образования",
+        demanding: "Низкая",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Гузакова О.Л.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Гулин К.А.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Тихомирова Е.Н.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Дегтярев М.Е.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Дементьев Н.М.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Демидова О.В.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Корюкина Д.С.",
+        status: "Ассистент",
+        demanding: "Низкая",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Дианов Д.С.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Дианов С.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Димони К.О.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Димони Т.М.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Долгушина М.Г.",
+        status: "Заведующий кафедрой",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Донец С.П.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Драчева Ю.Н.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Дрянных Н.В.",
+        status: "Заведующий кафедрой",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Дубинина С.Н.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Дунаев А.И.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Дунаев Н.С.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Дымов Н.Э.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Егорова Л.В.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Егорова Н.Н.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Ейкина Е.М.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Ермакова Д.А.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Жуков А.А.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Жукова В.С.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Журавлева А.О.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Заварин Д.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Загоскина Т.В.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Загребельный А.В.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Заступова О.Н.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Зейслер Н.А.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Зейфман А.И.",
+        status: "Заведующий кафедрой",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Золотова О.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Зорина Л.Ю.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Иванищева Е.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Иванов А.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Иванова А.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Иванова Е.Н.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Иванова М.А.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Иванова О.В.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Изюмова Л.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Ильин А.П.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Ильина Е.Н.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Ильина О.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Иньков А.Э.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Инькова Ю.А.",
+        status: "Ассистент",
+        demanding: "Низкая",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Исмаилова Р.А.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Истоминская Е.В.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кабанов Е.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Казакова И.С.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Калиничева О.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Камракова Н.Ю.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Капина О.Н.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Капустина Н.Н.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Карамышева Т.Н.",
+        status: "Педагог дополнительного образования",
+        demanding: "Низкая",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кармазина Е.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кароннова С.А.",
+        status: "Заведующий кафедрой",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Карпов Д.Ф.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Катканова И.Н.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Качалова А.Н.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кашенков А.Р.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кашин А.И.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Квашнин В.А.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кибардина С.М.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кириллова Т.Э.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кирилова Е.А.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Киселева Д.А.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кичигина Г.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кладовщиков В.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Коваленко Н.П.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Ковырзина Т.Ф.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Козырева А.В.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кокина И.А.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Коковина Л.Н.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кокошников И.В.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Колесова Н.С.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Колпаков В.Н.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Комиссарова И.И.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Комлева Н.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Коновалов В.Л.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Коновалова С.С.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кононова С.А.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Коппалина А.А.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Корнейчук С.К.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Коровин А.Л.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Королёв Т.В.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Королева А.Н.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Королева И.В.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Корюкина С.В.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кострова О.Н.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Костюк А.В.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кочев А.А.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кочкарева Т.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кочкин А.А.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кочкин Д.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кочкин Н.А.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кошелева Ж.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кошутин Д.В.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Красиков А.Н.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Красильникова И.С.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кремлева Н.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кривошеев Д.М.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Крутиков А.А.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Крылов Н.А.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Крылова А.Н.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Крылова Е.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Крюкова А.Л.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Крюкова Д.Ю.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кряквина П.Ю.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кузина Л.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кузичев С.А.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кузнецов А.Н.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кузнецова О.Б.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кузнецова О.Н.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кузьминых А.Л.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кулева Н.И.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Куляшова Т.И.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Куницкий В.А.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Курганова Д.А.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Курилова Н.В.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кустова И.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Кучин О.Р.",
+        status: "Ассистент",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Кушнерев А.А.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Корзина А.А.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Лачина В.И.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Лебедев С.А.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Лебедева Д.В.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Лебедева Е.А.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Левичев А.А.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Ленин Р.С.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Лихачева О.И.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Лоскутов А.Н.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Лукин С.В.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Луценко Е.В.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Люлина Е.Н.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Майорова Л.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Макаровский М.А.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Макарьин А.А.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Макеева И.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Маклахов А.В.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Маковеев В.Н.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Максутова Н.К.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Малахов А.Н.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Малахов Р.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Малахова Н.В.",
+        status: "Доктор наук",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Малованина Л.А.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Малышева С.С.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Мальцева А.В.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Марагаева З.С.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Марина И.В.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Марченко Л.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Матвеев А.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Махлин М.В.",
+        status: "Педагог дополнительного образования",
+        demanding: "Низкая",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Машкин А.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиТ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Мелентьева Н.Н.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Мельничук Н.Ю.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Меньщикова Л.А.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИСИ",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Метляхин А.И.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Мещеряков В.Е.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Мизинцева О.И.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Милавина Ю.С.",
+        status: "Педагог дополнительного образования",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Минаев А.Л.",
+        status: "Преподаватель",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Митрофанова А.Г.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Михайлова М.Ю.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Михайлюк Т.В.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Михалевич Н.В.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Мищенко Д.Н.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Монаркин Н.Н.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Моронова О.Г.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Москвина Е.В.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Москвина О.С.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Муратбекова И.С.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Мухамадиев Э.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Мухин Д.А.",
+        status: "Старший преподаватель",
+        demanding: "Средняя",
+        institute: "ИУЭиЮ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Мухин И.А.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Мясникова С.А.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "УК",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Нагибина О.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИПиП",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Назарова М.А.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Наимов А.Н.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИМЕиКН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Невгень А.С.",
+        status: "Преподаватель",
+        demanding: "Средняя",
+        institute: "ИСиГН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Немировский А.Е.",
+        status: "Профессор",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Никитина Е.М.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Никитина Н.А.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Никифоров В.Е.",
+        status: "Старший преподаватель",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Никулин А.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИСИ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Новосёлов А.М.",
+        status: "Старший преподаватель",
+        demanding: "Низкая",
+        institute: "ИМЕиКН",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Новосёлов А.С.",
+        status: "Доцент",
+        demanding: "Высокая",
+        institute: "ИСиГН",
+        behavior: "Особое",
+        rarity: "Эпическая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Носова Н.В.",
+        status: "Заведующий кафедрой",
+        demanding: "Высокая",
+        institute: "ИУЭиЮ",
+        behavior: "Особое",
+        rarity: "Легендарная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Оботуров А.В.",
+        status: "Доцент",
+        demanding: "Средняя",
+        institute: "ИМЕиТ",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    },
+    {
+        name: "Овсянникова Т.Г.",
+        status: "Доцент",
+        demanding: "Низкая",
+        institute: "УК",
+        behavior: "Дружелюбное",
+        rarity: "Обычная",
+        gender: "Женский",
+        availability: "Активен",
+        iconColor: "#e91e63"
+    },
+    {
+        name: "Оглуздин О.И.",
+        status: "Преподаватель",
+        demanding: "Высокая",
+        institute: "ИПиП",
+        behavior: "Особое",
+        rarity: "Редкая",
+        gender: "Мужской",
+        availability: "Активен",
+        iconColor: "#2196f3"
+    }
+];
+   
+
+        // Переменные игры
+        let currentTeacher = null;
+        let attempts = 0;
+        let maxAttempts = 6;
+        let gameWon = false;
+        let gameDate = null;
+        let hintsGiven = 0;
+
+        // Элементы DOM
+        const teacherInput = document.getElementById('teacher-input');
+        const guessBtn = document.getElementById('guess-btn');
+        const suggestions = document.getElementById('suggestions');
+        const resultsContainer = document.getElementById('results-container');
+        const attemptsElement = document.getElementById('attempts');
+        const dayElement = document.getElementById('day');
+        const countdownElement = document.getElementById('countdown');
+        const hintElement = document.getElementById('hint');
+        const streakElement = document.getElementById('streak');
+        const successRateElement = document.getElementById('success-rate');
+        const teachersTableBody = document.getElementById('teachers-table-body');
+        const tableSearch = document.getElementById('table-search');
+        
+        
+
+        // Инициализация игры
+        function initGame() {
+            // Получаем текущую дату для определения преподавателя дня
+            const today = new Date().toDateString();
+            gameDate = today;
+            
+            // Сохраняем дату в localStorage
+            const savedDate = localStorage.getItem('teacherGameDate');
+            const savedTeacherIndex = localStorage.getItem('teacherIndex');
+            const savedAttempts = localStorage.getItem('teacherAttempts');
+            const savedResults = localStorage.getItem('teacherResults');
+            const savedStats = localStorage.getItem('teacherStats');
+            
+            // Загружаем статистику
+            let stats = savedStats ? JSON.parse(savedStats) : { wins: 0, total: 0, streak: 0, maxStreak: 0 };
+            updateStats(stats);
+            
+            // Если игра уже идет сегодня, восстанавливаем состояние
+            if (savedDate === today && savedTeacherIndex !== null) {
+                currentTeacher = teachers[parseInt(savedTeacherIndex)];
+                attempts = parseInt(savedAttempts) || 0;
+                
+                if (savedResults) {
+                    resultsContainer.innerHTML = savedResults;
+                }
+                
+                // Проверяем, выиграна ли уже игра
+                if (resultsContainer.querySelector('.correct')) {
+                    gameWon = true;
+                    hintElement.textContent = 'Поздравляем! Вы угадали преподавателя! Возвращайтесь завтра для новой игры.';
+                    guessBtn.disabled = true;
+                    teacherInput.disabled = true;
+                    revealTeacher();
+                } else if (attempts >= maxAttempts) {
+                    hintElement.textContent = `Игра окончена. Сегодняшний преподаватель: ${currentTeacher.name}. Возвращайтесь завтра!`;
+                    guessBtn.disabled = true;
+                    teacherInput.disabled = true;
+                    revealTeacher();
+                }
+            } else {
+                // Новая игра - выбираем случайного преподавателя
+                const teacherIndex = Math.floor(Math.random() * teachers.length);
+                currentTeacher = teachers[teacherIndex];
+                attempts = 0;
+                hintsGiven = 0;
+                
+                // Сохраняем в localStorage
+                localStorage.setItem('teacherGameDate', today);
+                localStorage.setItem('teacherIndex', teacherIndex);
+                localStorage.setItem('teacherAttempts', attempts);
+                localStorage.setItem('teacherResults', '');
+                
+                // Сбрасываем характеристики
+                resetCharacteristics();
+            }
+            
+            // Обновляем интерфейс
+            attemptsElement.textContent = attempts;
+            dayElement.textContent = calculateDayNumber();
+            
+           
+            
+            // Запускаем таймер до следующего дня
+            startCountdown();
+        }
+
+        // Заполнение таблицы преподавателей
+        function populateTeachersTable() {
+            teachersTableBody.innerHTML = '';
+            
+            teachers.forEach(teacher => {
+                const row = document.createElement('tr');
+                
+                // Определяем класс редкости для требовательности
+                let demandingClass = '';
+                if (teacher.demanding === 'Высокая') demandingClass = 'rarity-high';
+                else if (teacher.demanding === 'Средняя') demandingClass = 'rarity-medium';
+                else demandingClass = 'rarity-low';
+                
+                // Определяем класс редкости
+                let rarityClass = teacher.rarity === 'Редкая' ? 'rarity-high' : 'rarity-low';
+                
+                // Определяем статус доступности
+                let availabilityClass = teacher.availability === 'Активен' ? 'status-yes' : 'status-no';
+                
+                row.innerHTML = `
+                    <td><strong>${teacher.name}</strong></td>
+                    <td><span class="version-badge ${teacher.status === 'Профессор' ? 'version-1' : 'version-2'}">${teacher.status}</span></td>
+                    <td><span class="institute-badge">${teacher.institute}</span></td>
+                    <td><span class="${demandingClass}">${teacher.demanding}</span></td>
+                    <td>${teacher.behavior}</td>
+                    <td><span class="${rarityClass}">${teacher.rarity}</span></td>
+                    <td>${teacher.gender}</td>
+                    <td><span class="status-badge ${availabilityClass}">${teacher.availability}</span></td>
+                `;
+                
+                // Добавляем обработчик клика для выбора преподавателя из таблицы
+                row.addEventListener('click', function() {
+                    teacherInput.value = teacher.name;
+                    suggestions.style.display = 'none';
+                });
+                
+                teachersTableBody.appendChild(row);
+            });
+        }
+
+
+        // Остальной код остается без изменений...
+        // [Здесь должен быть остальной JavaScript код]
+
+        // Обновление статистики
+        function updateStats(stats) {
+            streakElement.textContent = stats.streak || 0;
+            const successRate = stats.total > 0 ? Math.round((stats.wins / stats.total) * 100) : 0;
+            successRateElement.textContent = `${successRate}%`;
+            localStorage.setItem('teacherStats', JSON.stringify(stats));
+        }
+
+        // Расчет номера дня
+        function calculateDayNumber() {
+            const startDate = new Date(2023, 0, 1);
+            const today = new Date();
+            const diffTime = today - startDate;
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays + 1;
+        }
+
+        // Таймер до следующего дня
+        function startCountdown() {
+            function updateCountdown() {
+                const now = new Date();
+                const tomorrow = new Date(now);
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                tomorrow.setHours(0, 0, 0, 0);
+                
+                const diff = tomorrow - now;
+                const hours = Math.floor(diff / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                countdownElement.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+            
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+        }
+
+        
+
+        function searchTeachers(query) {
+    if (query.length < 1) return [];
+    const lowerQuery = query.toLowerCase().trim();
+    
+    // Правильный поиск по имени преподавателя
+    return teachers.filter(teacher => 
+        teacher.name.toLowerCase().includes(lowerQuery)
+    );
+
+}
+
+       function showSuggestions(matchingTeachers) {
+    suggestions.innerHTML = '';
+    if (matchingTeachers.length === 0) {
+        suggestions.style.display = 'none';
+        return;
+    }
+    
+    matchingTeachers.forEach(teacher => {
+        const div = document.createElement('div');
+        div.className = 'suggestion';
+        
+        const icon = document.createElement('div');
+        icon.className = 'suggestion-icon';
+        icon.style.background = teacher.iconColor;
+        icon.innerHTML = `<i class="fas fa-user-graduate" style="color: white;"></i>`;
+        
+        const content = document.createElement('div');
+        content.className = 'suggestion-content';
+        
+        const name = document.createElement('div');
+        name.className = 'suggestion-name';
+        name.innerHTML = `<strong>${teacher.name}</strong>`;
+        
+        const details = document.createElement('div');
+        details.className = 'suggestion-details';
+        
+        // Все характеристики в одну строку
+        const characteristics = [
+            { icon: 'fa-user-tie', text: teacher.status },
+            { icon: 'fa-tasks', text: teacher.demanding },
+            { icon: 'fa-building', text: teacher.institute },
+            { icon: 'fa-theater-masks', text: teacher.behavior },
+            { icon: 'fa-gem', text: teacher.rarity },
+            { icon: teacher.gender === 'Мужской' ? 'fa-mars' : 'fa-venus', text: teacher.gender }
+        ];
+        
+        // Создаем один контейнер для всех характеристик в строку
+        characteristics.forEach(char => {
+            const detail = document.createElement('span');
+            detail.className = 'suggestion-detail';
+            detail.innerHTML = `<i class="fas ${char.icon}"></i> ${char.text}`;
+            details.appendChild(detail);
+        });
+        
+        content.appendChild(name);
+        content.appendChild(details);
+        div.appendChild(icon);
+        div.appendChild(content);
+        
+        div.addEventListener('click', () => {
+            teacherInput.value = teacher.name;
+            suggestions.style.display = 'none';
+        });
+        
+        suggestions.appendChild(div);
+    });
+    
+    suggestions.style.display = 'block';
+}
+
+        // Выдача подсказки
+        function giveHint() {
+            if (hintsGiven >= 3) {
+                hintElement.textContent = 'Вы использовали все доступные подсказки!';
+                return;
+            }
+            
+            const hints = [
+                { field: 'status', element: charStatus, text: `Статус: ${currentTeacher.status}` },
+                { field: 'demanding', element: charDemanding, text: `Требовательность: ${currentTeacher.demanding}` },
+                { field: 'institute', element: charInstitute, text: `Институт: ${currentTeacher.institute}` },
+                { field: 'behavior', element: charBehavior, text: `Поведение: ${currentTeacher.behavior}` },
+                { field: 'rarity', element: charRarity, text: `Редкость: ${currentTeacher.rarity}` },
+                { field: 'gender', element: charGender, text: `Пол: ${currentTeacher.gender}` }
+            ];
+            
+            const availableHints = hints.filter(hint => 
+                !document.querySelector(`[data-hint="${hint.field}"]`)
+            );
+            
+            if (availableHints.length === 0) {
+                hintElement.textContent = 'Все подсказки уже использованы!';
+                return;
+            }
+            
+            const hintIndex = Math.floor(Math.random() * availableHints.length);
+            const selectedHint = availableHints[hintIndex];
+            
+            hintElement.innerHTML = `<strong>Подсказка ${hintsGiven + 1}/3:</strong> ${selectedHint.text}`;
+            selectedHint.element.textContent = currentTeacher[selectedHint.field];
+            selectedHint.element.classList.add('revealed');
+            hintsGiven++;
+            
+            const hintElementMarker = document.createElement('div');
+            hintElementMarker.setAttribute('data-hint', selectedHint.field);
+            hintElementMarker.style.display = 'none';
+            document.body.appendChild(hintElementMarker);
+        }
+
+        // Показать преподавателя (при проигрыше)
+        function revealTeacher() {
+            
+        }
+
+        // Создать конфетти
+        function createConfetti() {
+            const colors = ['#4361ee', '#3a0ca3', '#4cc9f0', '#f72585', '#7209b7'];
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 5 + 's';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => {
+                    confetti.remove();
+                }, 5000);
+            }
+        }
+
+        // Проверка предположения
+       // Проверка предположения
+// Проверка предположения
+function makeGuess() {
+    const guess = teacherInput.value.trim();
+    
+    if (!guess) {
+        hintElement.textContent = 'Введите имя преподавателя';
+        teacherInput.focus();
+        return;
+    }
+    
+    const guessedTeacher = teachers.find(t => t.name === guess);
+    
+    if (!guessedTeacher) {
+        hintElement.textContent = 'Преподаватель не найден. Попробуйте другого.';
+        teacherInput.value = '';
+        teacherInput.focus();
+        return;
+    }
+    
+    attempts++;
+    attemptsElement.textContent = attempts;
+    
+    // Создаем контейнер для попытки
+    const attemptContainer = document.createElement('div');
+    attemptContainer.className = 'attempt-container';
+    
+    // Создаем заголовок с аватаром и именем
+    const attemptHeader = document.createElement('div');
+    attemptHeader.className = 'attempt-header';
+    
+    // Создаем аватар с додо
+    const avatar = document.createElement('div');
+    avatar.className = 'attempt-avatar';
+    
+    const img = document.createElement('img');
+    img.src = 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Dodo_1.JPG/240px-Dodo_1.JPG';
+    img.alt = 'Додо';
+    img.onerror = function() {
+        // Если картинка не загрузится, создаем иконку
+        this.style.display = 'none';
+        const icon = document.createElement('i');
+        icon.className = 'fas fa-dove';
+        icon.style.color = 'white';
+        icon.style.fontSize = '1.5rem';
+        avatar.appendChild(icon);
+    };
+    avatar.appendChild(img);
+    
+    // Добавляем имя преподавателя
+    const teacherName = document.createElement('div');
+    teacherName.className = 'attempt-teacher-name';
+    teacherName.textContent = guessedTeacher.name;
+    
+    attemptHeader.appendChild(avatar);
+    attemptHeader.appendChild(teacherName);
+    attemptContainer.appendChild(attemptHeader);
+    
+    // Создаем блок характеристик
+    const characteristicsContainer = document.createElement('div');
+    characteristicsContainer.className = 'attempt-characteristics';
+    
+    const characteristics = [
+        { key: 'status', label: 'Статус', icon: 'fa-user-tie', bgClass: 'char-status' },
+        { key: 'demanding', label: 'Требовательность', icon: 'fa-tasks', bgClass: 'char-demanding' },
+        { key: 'institute', label: 'Институт', icon: 'fa-building', bgClass: 'char-institute' },
+        { key: 'behavior', label: 'Поведение', icon: 'fa-theater-masks', bgClass: 'char-behavior' },
+        { key: 'rarity', label: 'Редкость', icon: 'fa-gem', bgClass: 'char-rarity' },
+        { key: 'gender', label: 'Пол', icon: 'fa-venus-mars', bgClass: 'char-gender' }
+    ];
+    
+    let allCorrect = true;
+    
+    characteristics.forEach(char => {
+        const isCorrect = guessedTeacher[char.key] === currentTeacher[char.key];
+        if (!isCorrect) allCorrect = false;
+        
+        const characteristic = document.createElement('div');
+        characteristic.className = `attempt-characteristic ${char.bgClass} ${isCorrect ? 'correct' : 'incorrect'}`;
+        
+        characteristic.innerHTML = `
+            <div class="char-hint top"><i class="fas fa-arrow-up"></i></div>
+            <div class="char-hint bottom"><i class="fas fa-graduation-cap"></i></div>
+            <div class="char-icon">
+                <i class="fas ${char.icon}"></i>
+            </div>
+            <div class="char-label">${char.label}</div>
+            <div class="char-value">${guessedTeacher[char.key]}</div>
+        `;
+        
+        characteristicsContainer.appendChild(characteristic);
+    });
+    
+    attemptContainer.appendChild(characteristicsContainer);
+    
+    // Добавляем рамку к аватару в зависимости от результата
+    if (allCorrect) {
+        avatar.classList.add('correct');
+    } else {
+        avatar.classList.add('incorrect');
+    }
+    
+    resultsContainer.appendChild(attemptContainer);
+    resultsContainer.scrollTop = resultsContainer.scrollHeight;
+    
+    // Остальной код проверки победы/проигрыша
+    // В функции makeGuess() заменяем старый код победы на:
+if (allCorrect) {
+    gameWon = true;
+    hintElement.innerHTML = '<strong>Поздравляем!</strong> Вы угадали преподавателя!';
+    guessBtn.disabled = true;
+    teacherInput.disabled = true;
+    
+    const stats = JSON.parse(localStorage.getItem('teacherStats') || '{"wins":0,"total":0,"streak":0,"maxStreak":0}');
+    stats.wins++;
+    stats.total++;
+    stats.streak++;
+    if (stats.streak > stats.maxStreak) stats.maxStreak = stats.streak;
+    updateStats(stats);
+    
+    // Показываем модальное окно победы
+    setTimeout(showWinModal, 500);
+} else if (attempts >= maxAttempts) {
+        hintElement.textContent = `Игра окончена. Сегодняшний преподаватель: ${currentTeacher.name}. Возвращайтесь завтра!`;
+        guessBtn.disabled = true;
+        teacherInput.disabled = true;
+       
+        
+        const stats = JSON.parse(localStorage.getItem('teacherStats') || '{"wins":0,"total":0,"streak":0,"maxStreak":0}');
+        stats.total++;
+        stats.streak = 0;
+        updateStats(stats);
+    } else {
+        hintElement.textContent = 'Попробуйте еще раз!';
+    }
+    
+    teacherInput.value = '';
+    suggestions.style.display = 'none';
+    teacherInput.focus();
+    
+    localStorage.setItem('teacherAttempts', attempts);
+    localStorage.setItem('teacherResults', resultsContainer.innerHTML);
+}
+
+        // Обработчики событий
+        teacherInput.addEventListener('input', function() {
+            const query = this.value;
+            const matchingTeachers = searchTeachers(query);
+            showSuggestions(matchingTeachers);
+        });
+
+        teacherInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                makeGuess();
+            }
+        });
+
+        teacherInput.addEventListener('focus', function() {
+            const query = this.value;
+            if (query.length >= 2) {
+                const matchingTeachers = searchTeachers(query);
+                showSuggestions(matchingTeachers);
+            }
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.input-container')) {
+                suggestions.style.display = 'none';
+            }
+        });
+
+        guessBtn.addEventListener('click', makeGuess);
+        
+
+        // Запуск игры при загрузке страницы
+        window.addEventListener('DOMContentLoaded', initGame);
+
+        // === ПАНЕЛЬ РАЗРАБОТЧИКА ДЛЯ ТЕСТИРОВАНИЯ ===
+        function initDevPanel() {
+            const devButton = document.createElement('button');
+            devButton.innerHTML = '🧪';
+            devButton.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                width: 50px;
+                height: 50px;
+                border-radius: 50%;
+                background: var(--primary);
+                color: white;
+                border: none;
+                font-size: 20px;
+                cursor: pointer;
+                z-index: 10000;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            `;
+            document.body.appendChild(devButton);
+            
+            const devPanel = document.createElement('div');
+            devPanel.id = 'devPanel';
+            devPanel.style.cssText = `
+                position: fixed;
+                bottom: 80px;
+                right: 20px;
+                background: white;
+                padding: 20px;
+                border-radius: 15px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+                z-index: 9999;
+                display: none;
+                min-width: 300px;
+                border: 2px solid var(--primary);
+            `;
+            
+            devPanel.innerHTML = `
+                <h3 style="margin-bottom: 15px; color: var(--primary);">🧪 Панель тестирования</h3>
+                
+                <div style="margin-bottom: 15px;">
+                    <strong>Текущий:</strong> <span id="devCurrentTeacher">${currentTeacher?.name || 'Не выбран'}</span>
+                </div>
+                
+                <button onclick="devRevealTeacher()" style="width: 100%; margin-bottom: 10px; padding: 10px;">
+                    👁️ Показать загаданного
+                </button>
+                
+                <div style="margin-bottom: 10px;">
+                    <label>Сменить преподавателя:</label>
+                    <select id="devTeacherSelect" style="width: 100%; padding: 8px; margin-top: 5px;">
+                        ${teachers.map((t, i) => `<option value="${i}">${t.name}</option>`).join('')}
+                    </select>
+                </div>
+                
+                <button onclick="devChangeTeacher()" style="width: 100%; margin-bottom: 10px; padding: 10px;">
+                    🔄 Сменить
+                </button>
+                
+                <button onclick="devResetGame()" style="width: 100%; margin-bottom: 10px; padding: 10px; background: #e74c3c;">
+                    🗑️ Сбросить игру
+                </button>
+                
+                <button onclick="devClosePanel()" style="width: 100%; padding: 10px; background: var(--gray);">
+                    ❌ Закрыть
+                </button>
+                
+                <div style="margin-top: 15px; font-size: 12px; color: var(--gray);">
+                    Попытки: <span id="devAttempts">${attempts}</span> | День: <span id="devDay">${calculateDayNumber()}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(devPanel);
+            
+            devButton.addEventListener('click', function() {
+                devPanel.style.display = devPanel.style.display === 'none' ? 'block' : 'none';
+                updateDevPanel();
+            });
+        }
+
+        // Функции для панели разработчика
+        function devRevealTeacher() {
+            if (currentTeacher) {
+                alert(`🎯 Загаданный преподаватель: ${currentTeacher.name}\n\nХарактеристики:\n• Статус: ${currentTeacher.status}\n• Требовательность: ${currentTeacher.demanding}\n• Институт: ${currentTeacher.institute}\n• Поведение: ${currentTeacher.behavior}\n• Редкость: ${currentTeacher.rarity}\n• Пол: ${currentTeacher.gender}`);
+            }
+        }
+
+        function devChangeTeacher() {
+            const select = document.getElementById('devTeacherSelect');
+            const index = parseInt(select.value);
+            
+            if (index >= 0 && index < teachers.length) {
+                currentTeacher = teachers[index];
+                localStorage.setItem('teacherIndex', index);
+                localStorage.setItem('teacherGameDate', new Date().toDateString());
+                localStorage.setItem('teacherAttempts', '0');
+                localStorage.setItem('teacherResults', '');
+                
+                attempts = 0;
+                attemptsElement.textContent = attempts;
+                resultsContainer.innerHTML = '';
+                resetCharacteristics();
+                guessBtn.disabled = false;
+                teacherInput.disabled = false;
+                hintElement.textContent = 'Преподаватель изменен! Можно начинать заново.';
+                
+                updateDevPanel();
+                alert(`✅ Преподаватель изменен на: ${currentTeacher.name}`);
+            }
+        }
+
+        function devResetGame() {
+            if (confirm('⚠️ Вы уверены, что хотите полностью сбросить игру?')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        function devClosePanel() {
+            document.getElementById('devPanel').style.display = 'none';
+        }
+
+        function updateDevPanel() {
+            document.getElementById('devCurrentTeacher').textContent = currentTeacher?.name || 'Не выбран';
+            document.getElementById('devAttempts').textContent = attempts;
+            document.getElementById('devDay').textContent = calculateDayNumber();
+        }
+
+        // Инициализируем панель разработчика после загрузки игры
+        setTimeout(initDevPanel, 1000);
+        // Добавляем переменные для модального окна
+const winModal = document.getElementById('win-modal');
+const winTeacherName = document.getElementById('win-teacher-name');
+const winAttemptsCount = document.getElementById('win-attempts-count');
+const winGuessCount = document.getElementById('win-guess-count');
+const closeWinModal = document.getElementById('close-win-modal');
+const closeModalBtn = document.querySelector('.close-modal');
+
+// Функция показа модального окна победы
+function showWinModal() {
+    winTeacherName.textContent = currentTeacher.name;
+    winAttemptsCount.textContent = attempts;
+    
+    // Обновляем счетчик угадавших этого преподавателя
+    const teacherStats = JSON.parse(localStorage.getItem('teacherWinStats') || '{}');
+    const teacherId = currentTeacher.name;
+    teacherStats[teacherId] = (teacherStats[teacherId] || 0) + 1;
+    localStorage.setItem('teacherWinStats', JSON.stringify(teacherStats));
+    
+    winGuessCount.textContent = `${teacherStats[teacherId]} ${getPeopleWord(teacherStats[teacherId])}`;
+    
+    winModal.style.display = 'block';
+    createConfetti();
+}
+
+// Функция для правильного склонения слова "человек"
+function getPeopleWord(count) {
+    if (count % 10 === 1 && count % 100 !== 11) {
+        return 'человек';
+    } else if ([2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100)) {
+        return 'человека';
+    } else {
+        return 'человек';
+    }
+}
+
+// Функция скрытия модального окна
+function hideWinModal() {
+    winModal.style.display = 'none';
+}
+
+// Обработчики для закрытия модального окна
+closeWinModal.addEventListener('click', hideWinModal);
+closeModalBtn.addEventListener('click', hideWinModal);
+
+// Закрытие модального окна при клике вне его
+winModal.addEventListener('click', function(event) {
+    if (event.target === winModal) {
+        hideWinModal();
+    }
+});
+
+// Закрытие модального окна по ESC
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && winModal.style.display === 'block') {
+        hideWinModal();
+    }
+});
+    </script>
+</body>
+</html>
